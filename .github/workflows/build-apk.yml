@@ -14,8 +14,7 @@ jobs:
 
       - name: Unzip Game Project
         run: |
-          ZIP_FILE=$(ls *.zip | head -n 1)
-          echo "Extracting $ZIP_FILE"
+          ZIP_FILE=$(ls -t *.zip | head -n 1)
           unzip -o "$ZIP_FILE"
 
       - name: Setup Node.js
@@ -33,26 +32,14 @@ jobs:
         working-directory: kizil-burc-mobile
         run: |
           npm install
-          npx cap add android
+          npx cap add android || true
           npx cap sync android
 
-      - name: Set Landscape Orientation & Custom App Icon
+      - name: Apply Version, Permanent Keystore & Icon
         working-directory: kizil-burc-mobile
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "android:screenOrientation" "$MANIFEST"; then
-            sed -i 's/android:name="[^"]*MainActivity"/& android:screenOrientation="sensorLandscape"/' "$MANIFEST"
-          fi
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          for dir in android/app/src/main/res/mipmap-*dpi; do
-            if [ -d "$dir" ]; then
-              rm -f "$dir"/ic_launcher*.webp
-              cp resources/icon.png "$dir/ic_launcher.png"
-              cp resources/icon.png "$dir/ic_launcher_round.png"
-            fi
-          done
+        run: python3 scripts/patch-android.py
 
-      - name: Build Debug APK
+      - name: Build Signed APK
         working-directory: kizil-burc-mobile/android
         run: |
           chmod +x gradlew
@@ -61,6 +48,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KizilBurc-GolgeKusatmasi-v2-APK
+          name: KizilBurc-GolgeKusatmasi-v5.0.0-APK
           path: kizil-burc-mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          
